@@ -1,0 +1,43 @@
+name: Tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest
+      # These six tests read the private listing data, which isn't in this repository.
+      - run: >
+          python -m pytest -q
+          --deselect tests/test_training.py::test_duplicate_listings_never_straddle_split
+          --deselect tests/test_training.py::test_description_groups_are_transitive
+          --deselect tests/test_training.py::test_held_out_price_perturbation
+          --deselect tests/test_training.py::test_zones_and_vocabulary_only_fit_training_rows
+          --deselect tests/test_training.py::test_features_keep_raw_missing_codes_and_exclude_description
+          --deselect tests/test_training.py::test_inner_text_predictions_exclude_their_groups
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: nextapp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
